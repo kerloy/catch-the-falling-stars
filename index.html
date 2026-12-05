@@ -67,6 +67,10 @@ const CONFIG = {
     speed: 420,              // pixels per second
   },
 
+  // --- Collisions -----------------------------------------------------
+  // Hitboxes are this fraction of the emoji size (smaller = more forgiving).
+  hitboxScale: 0.7,
+
   // --- Items (stars and rocks) ---------------------------------------
   items: {
     size: 40,                // emoji size in pixels
@@ -85,6 +89,14 @@ const CONFIG = {
   },
 
   // --- Engine ---------------------------------------------------------
+  // --- HUD text -------------------------------------------------------
+  ui: {
+    fontFamily: "system-ui, sans-serif",
+    hudSize: 22,       // score text size
+    lifeSize: 24,      // heart size
+    margin: 16,        // distance from the canvas edge
+  },
+
   emojiFont: '"Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif',
   maxFrameTime: 0.05,        // seconds; caps delta time after a pause or tab switch
   storageKey: "catchTheFallingStars.best", // where the best score is saved
@@ -139,6 +151,10 @@ const basket = {
   y: CONFIG.canvas.height - CONFIG.basket.size,     // vertical centre
 };
 
+let score = 0;
+let lives = CONFIG.startingLives;
+let state = "playing";   // "playing" or "gameover" (start screen arrives in M5)
+
 let items = [];          // falling stars and rocks: {type, x, y, speed}
 let spawnTimer = 0;      // seconds since the last spawn
 
@@ -155,6 +171,16 @@ function spawnItem() {
 /* =====================================================================
    Helpers
    ===================================================================== */
+// Is this falling item touching the basket? (rectangle overlap)
+function isCaught(item) {
+  const bw = CONFIG.basket.size * CONFIG.hitboxScale;
+  const iw = CONFIG.items.size * CONFIG.hitboxScale;
+  return (
+    Math.abs(item.x - basket.x) < (bw + iw) / 2 &&
+    Math.abs(item.y - basket.y) < (bw + iw) / 2
+  );
+}
+
 function drawEmoji(emoji, x, y, size) {
   ctx.font = size + "px " + CONFIG.emojiFont;
   ctx.textAlign = "center";
@@ -166,6 +192,8 @@ function drawEmoji(emoji, x, y, size) {
    Game loop (delta time, so speed is the same on every screen)
    ===================================================================== */
 function update(dt) {
+  if (state !== "playing") return;
+
   // Basket movement. Opposite keys held together cancel out.
   let direction = 0;
   if (isDown(LEFT_KEYS)) direction -= 1;
@@ -183,9 +211,20 @@ function update(dt) {
     spawnItem();
   }
 
-  // Move items down; drop the ones that have left the screen.
-  for (const item of items) item.y += item.speed * dt;
-  items = items.filter((item) => item.y < CONFIG.canvas.height + CONFIG.items.size);
+  // Move items, catch them, and drop the ones that left the screen.
+  for (const item of items) {
+    item.y += item.speed * dt;
+    if (isCaught(item)) {
+      item.caught = true;
+      if (item.type === "star") score += CONFIG.items.pointsPerStar;
+      else lives -= 1;
+    }
+  }
+  items = items.filter(
+    (item) => !item.caught && item.y < CONFIG.canvas.height + CONFIG.items.size
+  );
+
+  if (lives <= 0) state = "gameover";
 }
 
 function draw() {
@@ -196,6 +235,24 @@ function draw() {
     drawEmoji(CONFIG.emoji[item.type], item.x, item.y, CONFIG.items.size);
   }
   drawEmoji(CONFIG.emoji.basket, basket.x, basket.y, CONFIG.basket.size);
+  drawHud();
+}
+
+function drawHud() {
+  const m = CONFIG.ui.margin;
+
+  // Score, top left
+  ctx.fillStyle = CONFIG.colors.accent;
+  ctx.font = "bold " + CONFIG.ui.hudSize + "px " + CONFIG.ui.fontFamily;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "top";
+  ctx.fillText("Score: " + score, m, m);
+
+  // Lives, top right (one heart per life)
+  for (let i = 0; i < lives; i++) {
+    const x = CONFIG.canvas.width - m - CONFIG.ui.lifeSize / 2 - i * (CONFIG.ui.lifeSize + 4);
+    drawEmoji(CONFIG.emoji.life, x, m + CONFIG.ui.lifeSize / 2, CONFIG.ui.lifeSize);
+  }
 }
 
 let lastTime = null;
