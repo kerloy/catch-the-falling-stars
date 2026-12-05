@@ -34,6 +34,8 @@ const CONFIG = {
   // --- Text -----------------------------------------------------------
   title: "Catch the Falling Stars",
   instructions: "Catch the stars, dodge the rocks!",
+  controlsText: "Move with the arrow keys or A / D",
+  newBestText: "New best score!",
   startPrompt: "Press SPACE to start",
   gameOverText: "Game Over",
   restartPrompt: "Press SPACE to play again",
@@ -94,6 +96,7 @@ const CONFIG = {
     fontFamily: "system-ui, sans-serif",
     hudSize: 22,       // score text size
     lifeSize: 24,      // heart size
+    lifeGap: 4,        // space between hearts
     margin: 16,        // distance from the canvas edge
     titleSize: 34,     // big title text
     bodySize: 20,      // instructions and prompts
@@ -161,6 +164,24 @@ let score = 0;
 let lives = CONFIG.startingLives;
 let state = "start";     // "start", "playing" or "gameover"
 let gameOverTimer = 0;   // seconds since the game ended
+let newBest = false;     // did the last game beat the saved best score?
+
+// Best score is kept in the browser. If storage is blocked, the game still works.
+function loadBest() {
+  try {
+    return parseInt(localStorage.getItem(CONFIG.storageKey), 10) || 0;
+  } catch (e) {
+    return 0;
+  }
+}
+function saveBest(value) {
+  try {
+    localStorage.setItem(CONFIG.storageKey, String(value));
+  } catch (e) {
+    /* ignore: the best score just won't be remembered */
+  }
+}
+let best = loadBest();
 
 let items = [];          // falling stars and rocks: {type, x, y, speed}
 let spawnTimer = 0;      // seconds since the last spawn
@@ -195,6 +216,7 @@ function startGame() {
   if (state === "gameover" && gameOverTimer < CONFIG.restartDelay) return;
   score = 0;
   lives = CONFIG.startingLives;
+  newBest = false;
   items = [];
   spawnTimer = 0;
   basket.x = CONFIG.canvas.width / 2;
@@ -259,6 +281,11 @@ function update(dt) {
   if (lives <= 0) {
     state = "gameover";
     gameOverTimer = 0;
+    if (score > best) {
+      best = score;
+      newBest = true;
+      saveBest(best);
+    }
   }
 }
 
@@ -295,8 +322,9 @@ function drawStartScreen() {
   drawEmoji(CONFIG.emoji.star, cx, cy - gap * 3, CONFIG.ui.titleSize * 2);
   drawText(CONFIG.title, cy - gap, CONFIG.ui.titleSize, CONFIG.colors.accent, true);
   drawText(CONFIG.instructions, cy + gap * 0.4, CONFIG.ui.bodySize, CONFIG.colors.text);
-  drawText("Move with the arrow keys or A / D", cy + gap * 1.2, CONFIG.ui.bodySize, CONFIG.colors.text);
+  drawText(CONFIG.controlsText, cy + gap * 1.2, CONFIG.ui.bodySize, CONFIG.colors.text);
   drawText(CONFIG.startPrompt, cy + gap * 2.6, CONFIG.ui.bodySize + 2, CONFIG.colors.accent, true);
+  if (best > 0) drawText("Best score: " + best, cy + gap * 3.6, CONFIG.ui.bodySize, CONFIG.colors.text);
 }
 
 function drawGameOverScreen() {
@@ -307,7 +335,9 @@ function drawGameOverScreen() {
   ctx.fillRect(0, 0, CONFIG.canvas.width, CONFIG.canvas.height);
   drawText(CONFIG.gameOverText, cy - gap, CONFIG.ui.titleSize + 6, CONFIG.colors.accent, true);
   drawText("Score: " + score, cy + gap * 0.2, CONFIG.ui.bodySize + 4, CONFIG.colors.text, true);
-  drawText(CONFIG.restartPrompt, cy + gap * 1.8, CONFIG.ui.bodySize, CONFIG.colors.accent, true);
+  drawText("Best: " + best, cy + gap * 0.9, CONFIG.ui.bodySize, CONFIG.colors.text);
+  if (newBest) drawText(CONFIG.newBestText, cy + gap * 1.6, CONFIG.ui.bodySize, CONFIG.colors.accent, true);
+  drawText(CONFIG.restartPrompt, cy + gap * 2.6, CONFIG.ui.bodySize, CONFIG.colors.accent, true);
 }
 
 function drawHud() {
@@ -319,10 +349,13 @@ function drawHud() {
   ctx.textAlign = "left";
   ctx.textBaseline = "top";
   ctx.fillText("Score: " + score, m, m);
+  ctx.fillStyle = CONFIG.colors.text;
+  ctx.font = CONFIG.ui.hudSize * 0.8 + "px " + CONFIG.ui.fontFamily;
+  ctx.fillText("Best: " + best, m, m + CONFIG.ui.hudSize * 1.3);
 
   // Lives, top right (one heart per life)
   for (let i = 0; i < lives; i++) {
-    const x = CONFIG.canvas.width - m - CONFIG.ui.lifeSize / 2 - i * (CONFIG.ui.lifeSize + 4);
+    const x = CONFIG.canvas.width - m - CONFIG.ui.lifeSize / 2 - i * (CONFIG.ui.lifeSize + CONFIG.ui.lifeGap);
     drawEmoji(CONFIG.emoji.life, x, m + CONFIG.ui.lifeSize / 2, CONFIG.ui.lifeSize);
   }
 }
@@ -338,6 +371,13 @@ function frame(now) {
   draw();
   requestAnimationFrame(frame);
 }
+
+// When the tab is hidden the browser pauses the loop. Forget the old
+// timestamp so we don't count the time away as one giant frame.
+document.addEventListener("visibilitychange", () => {
+  lastTime = null;
+});
+
 requestAnimationFrame(frame);
 </script>
 </body>
