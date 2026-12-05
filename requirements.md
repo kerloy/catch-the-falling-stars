@@ -9,7 +9,7 @@ A small browser game, built as a teaching example for using Claude Code. Quick t
 - Catching a star: **+1 point**.
 - Catching a rock: **lose 1 life**.
 - Missed stars simply fall off-screen (no penalty). Missed rocks are dodged.
-- The player starts with **3 lives**. The game ends at 0 lives.
+- The player starts with **2 lives**. The game ends at 0 lives.
 
 ## 2. Controls
 

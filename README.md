@@ -7,7 +7,7 @@ A small browser game built step by step with Claude Code, as a teaching example.
 Open `index.html` in any modern browser. No build step or libraries needed.
 
 - Move the basket with the **left/right arrow keys** or **A / D**.
-- Catch ⭐ for points. Dodge 🪨, each hit costs a life (you have 3).
+- Catch ⭐ for points. Dodge 🪨, each hit costs a life (you have 2).
 - **Space** or **Enter** starts and restarts. The game speeds up as your score grows.
 - Your best score is saved in the browser.
 
