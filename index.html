@@ -95,7 +95,12 @@ const CONFIG = {
     hudSize: 22,       // score text size
     lifeSize: 24,      // heart size
     margin: 16,        // distance from the canvas edge
+    titleSize: 34,     // big title text
+    bodySize: 20,      // instructions and prompts
+    lineGap: 44,       // vertical space between lines on the screens
+    overlay: "rgba(5, 5, 20, 0.72)", // dark layer behind the game over text
   },
+  restartDelay: 0.6,   // seconds before game over can be dismissed (stops accidental restarts)
 
   emojiFont: '"Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif',
   maxFrameTime: 0.05,        // seconds; caps delta time after a pause or tab switch
@@ -135,6 +140,7 @@ const GAME_KEYS = [...LEFT_KEYS, ...RIGHT_KEYS, "Space", "Enter"];
 window.addEventListener("keydown", (e) => {
   if (GAME_KEYS.includes(e.code)) e.preventDefault(); // stop the page scrolling
   keys.add(e.code);
+  if ((e.code === "Space" || e.code === "Enter") && !e.repeat) startGame();
 });
 window.addEventListener("keyup", (e) => keys.delete(e.code));
 window.addEventListener("blur", () => keys.clear()); // avoid stuck keys
@@ -153,7 +159,8 @@ const basket = {
 
 let score = 0;
 let lives = CONFIG.startingLives;
-let state = "playing";   // "playing" or "gameover" (start screen arrives in M5)
+let state = "start";     // "start", "playing" or "gameover"
+let gameOverTimer = 0;   // seconds since the game ended
 
 let items = [];          // falling stars and rocks: {type, x, y, speed}
 let spawnTimer = 0;      // seconds since the last spawn
@@ -171,6 +178,18 @@ function spawnItem() {
 /* =====================================================================
    Helpers
    ===================================================================== */
+// Reset everything and begin a new game (from the start or game over screen).
+function startGame() {
+  if (state === "playing") return;
+  if (state === "gameover" && gameOverTimer < CONFIG.restartDelay) return;
+  score = 0;
+  lives = CONFIG.startingLives;
+  items = [];
+  spawnTimer = 0;
+  basket.x = CONFIG.canvas.width / 2;
+  state = "playing";
+}
+
 // Is this falling item touching the basket? (rectangle overlap)
 function isCaught(item) {
   const bw = CONFIG.basket.size * CONFIG.hitboxScale;
@@ -192,6 +211,7 @@ function drawEmoji(emoji, x, y, size) {
    Game loop (delta time, so speed is the same on every screen)
    ===================================================================== */
 function update(dt) {
+  if (state === "gameover") gameOverTimer += dt;
   if (state !== "playing") return;
 
   // Basket movement. Opposite keys held together cancel out.
@@ -224,7 +244,10 @@ function update(dt) {
     (item) => !item.caught && item.y < CONFIG.canvas.height + CONFIG.items.size
   );
 
-  if (lives <= 0) state = "gameover";
+  if (lives <= 0) {
+    state = "gameover";
+    gameOverTimer = 0;
+  }
 }
 
 function draw() {
@@ -235,7 +258,44 @@ function draw() {
     drawEmoji(CONFIG.emoji[item.type], item.x, item.y, CONFIG.items.size);
   }
   drawEmoji(CONFIG.emoji.basket, basket.x, basket.y, CONFIG.basket.size);
-  drawHud();
+
+  if (state === "start") {
+    drawStartScreen();
+  } else {
+    drawHud();
+    if (state === "gameover") drawGameOverScreen();
+  }
+}
+
+// Draw one centred line of text.
+function drawText(text, y, size, color, bold) {
+  ctx.fillStyle = color;
+  ctx.font = (bold ? "bold " : "") + size + "px " + CONFIG.ui.fontFamily;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, CONFIG.canvas.width / 2, y);
+}
+
+function drawStartScreen() {
+  const cx = CONFIG.canvas.width / 2;
+  const cy = CONFIG.canvas.height / 2;
+  const gap = CONFIG.ui.lineGap;
+  drawEmoji(CONFIG.emoji.star, cx, cy - gap * 3, CONFIG.ui.titleSize * 2);
+  drawText(CONFIG.title, cy - gap, CONFIG.ui.titleSize, CONFIG.colors.accent, true);
+  drawText(CONFIG.instructions, cy + gap * 0.4, CONFIG.ui.bodySize, CONFIG.colors.text);
+  drawText("Move with the arrow keys or A / D", cy + gap * 1.2, CONFIG.ui.bodySize, CONFIG.colors.text);
+  drawText(CONFIG.startPrompt, cy + gap * 2.6, CONFIG.ui.bodySize + 2, CONFIG.colors.accent, true);
+}
+
+function drawGameOverScreen() {
+  const cx = CONFIG.canvas.width / 2;
+  const cy = CONFIG.canvas.height / 2;
+  const gap = CONFIG.ui.lineGap;
+  ctx.fillStyle = CONFIG.ui.overlay;
+  ctx.fillRect(0, 0, CONFIG.canvas.width, CONFIG.canvas.height);
+  drawText(CONFIG.gameOverText, cy - gap, CONFIG.ui.titleSize + 6, CONFIG.colors.accent, true);
+  drawText("Score: " + score, cy + gap * 0.2, CONFIG.ui.bodySize + 4, CONFIG.colors.text, true);
+  drawText(CONFIG.restartPrompt, cy + gap * 1.8, CONFIG.ui.bodySize, CONFIG.colors.accent, true);
 }
 
 function drawHud() {
