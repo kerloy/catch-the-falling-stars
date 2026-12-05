@@ -139,6 +139,19 @@ const basket = {
   y: CONFIG.canvas.height - CONFIG.basket.size,     // vertical centre
 };
 
+let items = [];          // falling stars and rocks: {type, x, y, speed}
+let spawnTimer = 0;      // seconds since the last spawn
+
+function spawnItem() {
+  const half = CONFIG.items.size / 2;
+  items.push({
+    type: Math.random() < CONFIG.items.rockChance ? "rock" : "star",
+    x: half + Math.random() * (CONFIG.canvas.width - CONFIG.items.size),
+    y: -half,
+    speed: CONFIG.items.startFallSpeed,
+  });
+}
+
 /* =====================================================================
    Helpers
    ===================================================================== */
@@ -162,12 +175,26 @@ function update(dt) {
   // Keep the basket fully on screen.
   const half = CONFIG.basket.size / 2;
   basket.x = Math.max(half, Math.min(CONFIG.canvas.width - half, basket.x));
+
+  // Spawn new items on a timer.
+  spawnTimer += dt;
+  if (spawnTimer >= CONFIG.items.startSpawnInterval) {
+    spawnTimer -= CONFIG.items.startSpawnInterval;
+    spawnItem();
+  }
+
+  // Move items down; drop the ones that have left the screen.
+  for (const item of items) item.y += item.speed * dt;
+  items = items.filter((item) => item.y < CONFIG.canvas.height + CONFIG.items.size);
 }
 
 function draw() {
   ctx.fillStyle = CONFIG.colors.background;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
+  for (const item of items) {
+    drawEmoji(CONFIG.emoji[item.type], item.x, item.y, CONFIG.items.size);
+  }
   drawEmoji(CONFIG.emoji.basket, basket.x, basket.y, CONFIG.basket.size);
 }
 
