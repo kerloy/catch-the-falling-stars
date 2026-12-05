@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catch the Falling Stars</title>
+<style>
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: #05050f;       /* page colour around the game */
+    overflow: hidden;
+  }
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  canvas {
+    display: block;
+    /* Size is set from JavaScript so the aspect ratio is always kept */
+  }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<script>
+/* =====================================================================
+   CONFIG: every value you might want to change lives here.
+   Edit a value, save, and refresh the browser to see the result.
+   ===================================================================== */
+const CONFIG = {
+  // --- Text -----------------------------------------------------------
+  title: "Catch the Falling Stars",
+  instructions: "Catch the stars, dodge the rocks!",
+  startPrompt: "Press SPACE to start",
+  gameOverText: "Game Over",
+  restartPrompt: "Press SPACE to play again",
+
+  // --- Emoji sprites --------------------------------------------------
+  emoji: {
+    basket: "🧺",
+    star: "⭐",
+    rock: "🪨",
+    life: "❤️",
+  },
+
+  // --- Colours --------------------------------------------------------
+  colors: {
+    background: "#0b1033",   // canvas background
+    text: "#ffffff",         // main text
+    accent: "#ffd93b",       // highlights (score, title)
+  },
+
+  // --- Canvas ---------------------------------------------------------
+  // Logical game size. The canvas is scaled to fit the window.
+  canvas: {
+    width: 480,
+    height: 640,
+  },
+
+  // --- Player ---------------------------------------------------------
+  startingLives: 3,
+  basket: {
+    size: 64,                // emoji size in pixels
+    speed: 420,              // pixels per second
+  },
+
+  // --- Items (stars and rocks) ---------------------------------------
+  items: {
+    size: 40,                // emoji size in pixels
+    startFallSpeed: 160,     // pixels per second at the start
+    startSpawnInterval: 0.9, // seconds between spawns at the start
+    rockChance: 0.3,         // 0 to 1: chance that a new item is a rock
+    pointsPerStar: 1,
+  },
+
+  // --- Difficulty ramp ------------------------------------------------
+  difficulty: {
+    fallSpeedPerPoint: 6,        // extra px/s of fall speed per point
+    maxFallSpeed: 420,           // fall speed never goes above this
+    spawnIntervalPerPoint: 0.012,// seconds shaved off the spawn interval per point
+    minSpawnInterval: 0.35,      // spawn interval never goes below this
+  },
+
+  // --- Engine ---------------------------------------------------------
+  maxFrameTime: 0.05,        // seconds; caps delta time after a pause or tab switch
+  storageKey: "catchTheFallingStars.best", // where the best score is saved
+};
+
+/* =====================================================================
+   Setup
+   ===================================================================== */
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+// Fixed logical size: all game code uses these numbers.
+canvas.width = CONFIG.canvas.width;
+canvas.height = CONFIG.canvas.height;
+
+// Scale the canvas on screen to fit the window, keeping the aspect ratio.
+function fitCanvas() {
+  const scale = Math.min(
+    window.innerWidth / CONFIG.canvas.width,
+    window.innerHeight / CONFIG.canvas.height
+  );
+  canvas.style.width = Math.floor(CONFIG.canvas.width * scale) + "px";
+  canvas.style.height = Math.floor(CONFIG.canvas.height * scale) + "px";
+}
+window.addEventListener("resize", fitCanvas);
+fitCanvas();
+
+/* =====================================================================
+   Game loop (delta time, so speed is the same on every screen)
+   ===================================================================== */
+function update(dt) {
+  // Game logic is added in later milestones.
+}
+
+function draw() {
+  ctx.fillStyle = CONFIG.colors.background;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Temporary M1 content: shows the title so we know the page works.
+  ctx.fillStyle = CONFIG.colors.accent;
+  ctx.font = "bold 28px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(CONFIG.title, canvas.width / 2, canvas.height / 2);
+}
+
+let lastTime = null;
+function frame(now) {
+  const seconds = now / 1000;
+  // First frame has no previous time; later frames are capped at maxFrameTime.
+  const dt = lastTime === null ? 0 : Math.min(seconds - lastTime, CONFIG.maxFrameTime);
+  lastTime = seconds;
+
+  update(dt);
+  draw();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
