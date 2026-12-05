@@ -3,3 +3,6 @@
 Thumbs.db
 .vscode/
 .idea/
+reports/data/
+reports/output/
+__pycache__/

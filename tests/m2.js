@@ -1,0 +1,17 @@
+state="playing";
+const W=CONFIG.canvas.width, half=CONFIG.basket.size/2;
+ok("basket starts centred", basket.x===W/2, basket.x);
+key("keydown","ArrowRight"); step(0.1);
+ok("right moves by speed*dt", Math.abs(basket.x-(W/2+CONFIG.basket.speed*0.1))<1e-6, basket.x);
+step(0.05,100);
+ok("clamped at right edge", basket.x===W-half, basket.x);
+key("keyup","ArrowRight");
+key("keydown","KeyA"); step(0.05,200);
+ok("A moves left and clamps at left edge", basket.x===half, basket.x);
+key("keyup","KeyA");
+key("keydown","KeyD"); step(0.1); ok("D moves right", basket.x>half, basket.x); key("keyup","KeyD");
+const before=basket.x; key("keydown","ArrowLeft"); key("keydown","ArrowRight"); step(0.1);
+ok("opposite keys cancel", basket.x===before, basket.x);
+key("keyup","ArrowLeft"); key("keyup","ArrowRight");
+const b2=basket.x; step(0.1); ok("no keys = no movement", basket.x===b2, basket.x);
+draw(); ok("draw runs without error", true);
