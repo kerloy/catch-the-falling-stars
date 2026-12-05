@@ -165,13 +165,24 @@ let gameOverTimer = 0;   // seconds since the game ended
 let items = [];          // falling stars and rocks: {type, x, y, speed}
 let spawnTimer = 0;      // seconds since the last spawn
 
+// Difficulty grows with the score, up to the limits set in CONFIG.difficulty.
+function currentFallSpeed() {
+  const d = CONFIG.difficulty;
+  return Math.min(d.maxFallSpeed, CONFIG.items.startFallSpeed + score * d.fallSpeedPerPoint);
+}
+
+function currentSpawnInterval() {
+  const d = CONFIG.difficulty;
+  return Math.max(d.minSpawnInterval, CONFIG.items.startSpawnInterval - score * d.spawnIntervalPerPoint);
+}
+
 function spawnItem() {
   const half = CONFIG.items.size / 2;
   items.push({
     type: Math.random() < CONFIG.items.rockChance ? "rock" : "star",
     x: half + Math.random() * (CONFIG.canvas.width - CONFIG.items.size),
     y: -half,
-    speed: CONFIG.items.startFallSpeed,
+    speed: currentFallSpeed(),
   });
 }
 
@@ -226,8 +237,9 @@ function update(dt) {
 
   // Spawn new items on a timer.
   spawnTimer += dt;
-  if (spawnTimer >= CONFIG.items.startSpawnInterval) {
-    spawnTimer -= CONFIG.items.startSpawnInterval;
+  const interval = currentSpawnInterval();
+  if (spawnTimer >= interval) {
+    spawnTimer -= interval;
     spawnItem();
   }
 
