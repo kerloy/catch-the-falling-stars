@@ -27,6 +27,24 @@ Everything tweakable is in the `CONFIG` block at the top of `index.html`. Edit a
 - [requirements.md](requirements.md): what the game should do
 - [plan.md](plan.md): the milestones (M1 to M8) we build it in
 
+## Run the tests
+
+The checks run the game in headless Chrome or Edge, so no Node or npm is needed:
+
+```
+python tests/run_tests.py
+```
+
+## Generate the report
+
+`reports/project-report.rptdesign` is a [BIRT](https://eclipse.dev/birt/) report about this project (milestones, acceptance criteria and every test result). To build it as PDF and HTML:
+
+1. Install a **JDK 21 or newer** (BIRT 4.25 does not run on Java 17) and set `JAVA_HOME`.
+2. Download the **BIRT runtime** zip from the [BIRT downloads](https://download.eclipse.org/birt/updates/release/latest/) and unzip it. Set `BIRT_HOME` to the folder that contains `ReportEngine` (default: `~/birt/runtime`).
+3. Run `python reports/build_report.py`. The files appear in `reports/output/`.
+
+You can also open the `.rptdesign` in the BIRT Report Designer to change the layout. It reads CSV files from `reports/data/`, which the script generates.
+
 ## Git workflow
 
 - One commit per milestone, for example `M1: skeleton and CONFIG`.

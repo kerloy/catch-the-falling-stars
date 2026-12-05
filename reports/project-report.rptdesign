@@ -1,0 +1,948 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<report xmlns="http://www.eclipse.org/birt/2005/design" version="3.2.27" id="1">
+    <property name="createdBy">Eclipse BIRT Designer Version 4.25.0</property>
+    <text-property name="title">Catch the Falling Stars: project report</text-property>
+    <property name="units">in</property>
+    <property name="layoutPreference">auto layout</property>
+    <parameters>
+        <scalar-parameter name="DataDir" id="23">
+            <property name="hidden">true</property>
+            <property name="valueType">static</property>
+            <property name="isRequired">false</property>
+            <property name="dataType">string</property>
+            <property name="distinct">true</property>
+            <simple-property-list name="defaultValue">
+                <value type="constant"></value>
+            </simple-property-list>
+            <list-property name="selectionList"/>
+            <property name="paramType">simple</property>
+            <property name="controlType">text-box</property>
+            <structure name="format">
+                <property name="category">Unformatted</property>
+            </structure>
+        </scalar-parameter>
+        <scalar-parameter name="RepoUrl" id="24">
+            <property name="hidden">true</property>
+            <property name="valueType">static</property>
+            <property name="isRequired">false</property>
+            <property name="dataType">string</property>
+            <property name="distinct">true</property>
+            <simple-property-list name="defaultValue">
+                <value type="constant"></value>
+            </simple-property-list>
+            <list-property name="selectionList"/>
+            <property name="paramType">simple</property>
+            <property name="controlType">text-box</property>
+            <structure name="format">
+                <property name="category">Unformatted</property>
+            </structure>
+        </scalar-parameter>
+        <scalar-parameter name="Generated" id="25">
+            <property name="hidden">true</property>
+            <property name="valueType">static</property>
+            <property name="isRequired">false</property>
+            <property name="dataType">string</property>
+            <property name="distinct">true</property>
+            <simple-property-list name="defaultValue">
+                <value type="constant"></value>
+            </simple-property-list>
+            <list-property name="selectionList"/>
+            <property name="paramType">simple</property>
+            <property name="controlType">text-box</property>
+            <structure name="format">
+                <property name="category">Unformatted</property>
+            </structure>
+        </scalar-parameter>
+        <scalar-parameter name="Commits" id="26">
+            <property name="hidden">true</property>
+            <property name="valueType">static</property>
+            <property name="isRequired">false</property>
+            <property name="dataType">string</property>
+            <property name="distinct">true</property>
+            <simple-property-list name="defaultValue">
+                <value type="constant"></value>
+            </simple-property-list>
+            <list-property name="selectionList"/>
+            <property name="paramType">simple</property>
+            <property name="controlType">text-box</property>
+            <structure name="format">
+                <property name="category">Unformatted</property>
+            </structure>
+        </scalar-parameter>
+        <scalar-parameter name="TotalChecks" id="27">
+            <property name="hidden">true</property>
+            <property name="valueType">static</property>
+            <property name="isRequired">false</property>
+            <property name="dataType">string</property>
+            <property name="distinct">true</property>
+            <simple-property-list name="defaultValue">
+                <value type="constant"></value>
+            </simple-property-list>
+            <list-property name="selectionList"/>
+            <property name="paramType">simple</property>
+            <property name="controlType">text-box</property>
+            <structure name="format">
+                <property name="category">Unformatted</property>
+            </structure>
+        </scalar-parameter>
+        <scalar-parameter name="PassedChecks" id="28">
+            <property name="hidden">true</property>
+            <property name="valueType">static</property>
+            <property name="isRequired">false</property>
+            <property name="dataType">string</property>
+            <property name="distinct">true</property>
+            <simple-property-list name="defaultValue">
+                <value type="constant"></value>
+            </simple-property-list>
+            <list-property name="selectionList"/>
+            <property name="paramType">simple</property>
+            <property name="controlType">text-box</property>
+            <structure name="format">
+                <property name="category">Unformatted</property>
+            </structure>
+        </scalar-parameter>
+    </parameters>
+    <data-sources>
+        <script-data-source name="CsvSource" id="29"/>
+    </data-sources>
+    <data-sets>
+        <script-data-set name="Milestones" id="30">
+            <list-property name="resultSetHints">
+            <structure>
+                <property name="position">1</property>
+                <property name="name">tag</property>
+                <property name="dataType">string</property>
+            </structure>
+            <structure>
+                <property name="position">2</property>
+                <property name="name">commit</property>
+                <property name="dataType">string</property>
+            </structure>
+            <structure>
+                <property name="position">3</property>
+                <property name="name">date</property>
+                <property name="dataType">string</property>
+            </structure>
+            <structure>
+                <property name="position">4</property>
+                <property name="name">message</property>
+                <property name="dataType">string</property>
+            </structure>
+            <structure>
+                <property name="position">5</property>
+                <property name="name">checks</property>
+                <property name="dataType">string</property>
+            </structure>
+            <structure>
+                <property name="position">6</property>
+                <property name="name">passed</property>
+                <property name="dataType">string</property>
+            </structure>
+            </list-property>
+            <property name="dataSource">CsvSource</property>
+            <method name="open"><![CDATA[
+// Read a CSV file (first line is the header) into an array of row arrays.
+importPackage(Packages.java.nio.file);
+importPackage(Packages.java.nio.charset);
+function splitCsv(line) {
+  var out = [], cur = "", inQ = false;
+  for (var i = 0; i < line.length; i++) {
+    var c = line.charAt(i);
+    if (inQ) {
+      if (c == '"') { if (line.charAt(i + 1) == '"') { cur += '"'; i++; } else inQ = false; }
+      else cur += c;
+    } else if (c == '"') inQ = true;
+    else if (c == ',') { out.push(cur); cur = ""; }
+    else cur += c;
+  }
+  out.push(cur);
+  return out;
+}
+var path = Paths.get(String(params["DataDir"].value), "milestones.csv");
+var lines = Files.readAllLines(path, StandardCharsets.UTF_8);
+Milestones_rows = [];
+for (var i = 1; i < lines.size(); i++) {
+  var l = String(lines.get(i));
+  if (l.length > 0) Milestones_rows.push(splitCsv(l));
+}
+Milestones_i = 0;
+]]></method>
+            <method name="fetch"><![CDATA[
+if (Milestones_i >= Milestones_rows.length) return false;
+var r = Milestones_rows[Milestones_i];
+row["tag"] = r[0];
+row["commit"] = r[1];
+row["date"] = r[2];
+row["message"] = r[3];
+row["checks"] = r[4];
+row["passed"] = r[5];
+Milestones_i++;
+return true;
+]]></method>
+            <method name="close"><![CDATA[Milestones_rows = null;]]></method>
+        </script-data-set>
+        <script-data-set name="Criteria" id="31">
+            <list-property name="resultSetHints">
+            <structure>
+                <property name="position">1</property>
+                <property name="name">number</property>
+                <property name="dataType">string</property>
+            </structure>
+            <structure>
+                <property name="position">2</property>
+                <property name="name">criterion</property>
+                <property name="dataType">string</property>
+            </structure>
+            <structure>
+                <property name="position">3</property>
+                <property name="name">status</property>
+                <property name="dataType">string</property>
+            </structure>
+            <structure>
+                <property name="position">4</property>
+                <property name="name">evidence</property>
+                <property name="dataType">string</property>
+            </structure>
+            </list-property>
+            <property name="dataSource">CsvSource</property>
+            <method name="open"><![CDATA[
+// Read a CSV file (first line is the header) into an array of row arrays.
+importPackage(Packages.java.nio.file);
+importPackage(Packages.java.nio.charset);
+function splitCsv(line) {
+  var out = [], cur = "", inQ = false;
+  for (var i = 0; i < line.length; i++) {
+    var c = line.charAt(i);
+    if (inQ) {
+      if (c == '"') { if (line.charAt(i + 1) == '"') { cur += '"'; i++; } else inQ = false; }
+      else cur += c;
+    } else if (c == '"') inQ = true;
+    else if (c == ',') { out.push(cur); cur = ""; }
+    else cur += c;
+  }
+  out.push(cur);
+  return out;
+}
+var path = Paths.get(String(params["DataDir"].value), "criteria.csv");
+var lines = Files.readAllLines(path, StandardCharsets.UTF_8);
+Criteria_rows = [];
+for (var i = 1; i < lines.size(); i++) {
+  var l = String(lines.get(i));
+  if (l.length > 0) Criteria_rows.push(splitCsv(l));
+}
+Criteria_i = 0;
+]]></method>
+            <method name="fetch"><![CDATA[
+if (Criteria_i >= Criteria_rows.length) return false;
+var r = Criteria_rows[Criteria_i];
+row["number"] = r[0];
+row["criterion"] = r[1];
+row["status"] = r[2];
+row["evidence"] = r[3];
+Criteria_i++;
+return true;
+]]></method>
+            <method name="close"><![CDATA[Criteria_rows = null;]]></method>
+        </script-data-set>
+        <script-data-set name="Tests" id="32">
+            <list-property name="resultSetHints">
+            <structure>
+                <property name="position">1</property>
+                <property name="name">milestone</property>
+                <property name="dataType">string</property>
+            </structure>
+            <structure>
+                <property name="position">2</property>
+                <property name="name">check</property>
+                <property name="dataType">string</property>
+            </structure>
+            <structure>
+                <property name="position">3</property>
+                <property name="name">result</property>
+                <property name="dataType">string</property>
+            </structure>
+            </list-property>
+            <property name="dataSource">CsvSource</property>
+            <method name="open"><![CDATA[
+// Read a CSV file (first line is the header) into an array of row arrays.
+importPackage(Packages.java.nio.file);
+importPackage(Packages.java.nio.charset);
+function splitCsv(line) {
+  var out = [], cur = "", inQ = false;
+  for (var i = 0; i < line.length; i++) {
+    var c = line.charAt(i);
+    if (inQ) {
+      if (c == '"') { if (line.charAt(i + 1) == '"') { cur += '"'; i++; } else inQ = false; }
+      else cur += c;
+    } else if (c == '"') inQ = true;
+    else if (c == ',') { out.push(cur); cur = ""; }
+    else cur += c;
+  }
+  out.push(cur);
+  return out;
+}
+var path = Paths.get(String(params["DataDir"].value), "tests.csv");
+var lines = Files.readAllLines(path, StandardCharsets.UTF_8);
+Tests_rows = [];
+for (var i = 1; i < lines.size(); i++) {
+  var l = String(lines.get(i));
+  if (l.length > 0) Tests_rows.push(splitCsv(l));
+}
+Tests_i = 0;
+]]></method>
+            <method name="fetch"><![CDATA[
+if (Tests_i >= Tests_rows.length) return false;
+var r = Tests_rows[Tests_i];
+row["milestone"] = r[0];
+row["check"] = r[1];
+row["result"] = r[2];
+Tests_i++;
+return true;
+]]></method>
+            <method name="close"><![CDATA[Tests_rows = null;]]></method>
+        </script-data-set>
+    </data-sets>
+    <page-setup>
+        <simple-master-page name="Simple MasterPage" id="33">
+            <property name="type">a4</property>
+            <property name="topMargin">0.7in</property>
+            <property name="leftMargin">0.7in</property>
+            <property name="bottomMargin">0.7in</property>
+            <property name="rightMargin">0.7in</property>
+            <page-footer>
+                <auto-text id="34">
+                    <property name="fontSize">8pt</property>
+                    <property name="color">#777777</property>
+                    <property name="textAlign">center</property>
+                    <property name="type">page-number</property>
+                </auto-text>
+            </page-footer>
+        </simple-master-page>
+    </page-setup>
+    <body>
+        <label id="2">
+            <property name="fontSize">24pt</property>
+            <property name="fontWeight">bold</property>
+            <property name="color">#0b1033</property>
+            <text-property name="text">Catch the Falling Stars</text-property>
+        </label>
+        <label id="3">
+            <property name="fontSize">12pt</property>
+            <property name="color">#555555</property>
+            <text-property name="text">Project report</text-property>
+        </label>
+        <text-data id="4">
+            <property name="fontSize">9pt</property>
+            <expression name="valueExpr">"&lt;p style='color:#555;font-size:9pt'&gt;Generated " + params["Generated"].value + " &amp;nbsp;|&amp;nbsp; Repository: " + params["RepoUrl"].value + "&lt;/p&gt;"</expression>
+            <property name="contentType">html</property>
+        </text-data>
+        <label id="5">
+            <property name="fontSize">14pt</property>
+            <property name="fontWeight">bold</property>
+            <property name="color">#0b1033</property>
+            <property name="marginTop">14pt</property>
+            <property name="marginBottom">4pt</property>
+            <text-property name="text">Summary</text-property>
+        </label>
+        <text id="6">
+            <property name="fontSize">10pt</property>
+            <property name="contentType">html</property>
+            <text-property name="content"><![CDATA[<p>A small browser game, built step by step with Claude Code as a teaching example. The player moves a basket left and right with the keyboard to catch falling stars and dodge rocks. The game is a single <b>index.html</b> file (HTML canvas, emoji sprites, no libraries or build step). Everything a colleague might want to change, such as emojis, colours, lives and speeds, is in one <b>CONFIG</b> block at the top of the file.</p><p>The player starts with <b>2 lives</b>, scores a point per star, and loses a life per rock. The game gets faster as the score grows, and the best score is saved in the browser.</p>]]></text-property>
+        </text>
+        <text-data id="7">
+            <property name="fontSize">10pt</property>
+            <expression name="valueExpr">"&lt;p&gt;&lt;b&gt;" + params["Commits"].value + "&lt;/b&gt; commits, &lt;b&gt;" + params["PassedChecks"].value + " of " + params["TotalChecks"].value + "&lt;/b&gt; automated checks passing.&lt;/p&gt;"</expression>
+            <property name="contentType">html</property>
+        </text-data>
+        <label id="8">
+            <property name="fontSize">14pt</property>
+            <property name="fontWeight">bold</property>
+            <property name="color">#0b1033</property>
+            <property name="marginTop">14pt</property>
+            <property name="marginBottom">4pt</property>
+            <text-property name="text">Milestones</text-property>
+        </label>
+        <table name="MilestoneTable" id="9">
+            <property name="fontSize">9pt</property>
+            <property name="width">100%</property>
+            <property name="dataSet">Milestones</property>
+            <list-property name="boundDataColumns">
+            <structure>
+                <property name="name">tag</property>
+                <expression name="expression" type="javascript">dataSetRow["tag"]</expression>
+                <property name="dataType">string</property>
+            </structure>
+            <structure>
+                <property name="name">commit</property>
+                <expression name="expression" type="javascript">dataSetRow["commit"]</expression>
+                <property name="dataType">string</property>
+            </structure>
+            <structure>
+                <property name="name">date</property>
+                <expression name="expression" type="javascript">dataSetRow["date"]</expression>
+                <property name="dataType">string</property>
+            </structure>
+            <structure>
+                <property name="name">message</property>
+                <expression name="expression" type="javascript">dataSetRow["message"]</expression>
+                <property name="dataType">string</property>
+            </structure>
+            <structure>
+                <property name="name">checks</property>
+                <expression name="expression" type="javascript">dataSetRow["checks"]</expression>
+                <property name="dataType">string</property>
+            </structure>
+            <structure>
+                <property name="name">passed</property>
+                <expression name="expression" type="javascript">dataSetRow["passed"]</expression>
+                <property name="dataType">string</property>
+            </structure>
+            </list-property>
+            <column><property name="width">0.55in</property></column>
+            <column><property name="width">0.7in</property></column>
+            <column><property name="width">0.85in</property></column>
+            <column><property name="width">3.2in</property></column>
+            <column><property name="width">0.6in</property></column>
+            <column><property name="width">0.6in</property></column>
+            <header>
+                <row id="10">
+                <cell>
+                    
+                    <property name="borderBottomColor">#c9d1e0</property>
+                        <property name="borderBottomStyle">solid</property>
+                        <property name="borderBottomWidth">1px</property>
+                        <property name="paddingTop">3pt</property>
+                        <property name="paddingBottom">3pt</property>
+                        <property name="paddingLeft">4pt</property>
+                        <property name="paddingRight">4pt</property>
+                        <property name="textAlign">left</property>
+                        <property name="backgroundColor">#0b1033</property>
+                        <property name="color">#ffd93b</property>
+                        <property name="fontWeight">bold</property>
+                    <label><text-property name="text">Tag</text-property></label>
+                </cell>
+                <cell>
+                    
+                    <property name="borderBottomColor">#c9d1e0</property>
+                        <property name="borderBottomStyle">solid</property>
+                        <property name="borderBottomWidth">1px</property>
+                        <property name="paddingTop">3pt</property>
+                        <property name="paddingBottom">3pt</property>
+                        <property name="paddingLeft">4pt</property>
+                        <property name="paddingRight">4pt</property>
+                        <property name="textAlign">left</property>
+                        <property name="backgroundColor">#0b1033</property>
+                        <property name="color">#ffd93b</property>
+                        <property name="fontWeight">bold</property>
+                    <label><text-property name="text">Commit</text-property></label>
+                </cell>
+                <cell>
+                    
+                    <property name="borderBottomColor">#c9d1e0</property>
+                        <property name="borderBottomStyle">solid</property>
+                        <property name="borderBottomWidth">1px</property>
+                        <property name="paddingTop">3pt</property>
+                        <property name="paddingBottom">3pt</property>
+                        <property name="paddingLeft">4pt</property>
+                        <property name="paddingRight">4pt</property>
+                        <property name="textAlign">left</property>
+                        <property name="backgroundColor">#0b1033</property>
+                        <property name="color">#ffd93b</property>
+                        <property name="fontWeight">bold</property>
+                    <label><text-property name="text">Date</text-property></label>
+                </cell>
+                <cell>
+                    
+                    <property name="borderBottomColor">#c9d1e0</property>
+                        <property name="borderBottomStyle">solid</property>
+                        <property name="borderBottomWidth">1px</property>
+                        <property name="paddingTop">3pt</property>
+                        <property name="paddingBottom">3pt</property>
+                        <property name="paddingLeft">4pt</property>
+                        <property name="paddingRight">4pt</property>
+                        <property name="textAlign">left</property>
+                        <property name="backgroundColor">#0b1033</property>
+                        <property name="color">#ffd93b</property>
+                        <property name="fontWeight">bold</property>
+                    <label><text-property name="text">What changed</text-property></label>
+                </cell>
+                <cell>
+                    
+                    <property name="borderBottomColor">#c9d1e0</property>
+                        <property name="borderBottomStyle">solid</property>
+                        <property name="borderBottomWidth">1px</property>
+                        <property name="paddingTop">3pt</property>
+                        <property name="paddingBottom">3pt</property>
+                        <property name="paddingLeft">4pt</property>
+                        <property name="paddingRight">4pt</property>
+                        <property name="textAlign">right</property>
+                        <property name="backgroundColor">#0b1033</property>
+                        <property name="color">#ffd93b</property>
+                        <property name="fontWeight">bold</property>
+                    <label><text-property name="text">Checks</text-property></label>
+                </cell>
+                <cell>
+                    
+                    <property name="borderBottomColor">#c9d1e0</property>
+                        <property name="borderBottomStyle">solid</property>
+                        <property name="borderBottomWidth">1px</property>
+                        <property name="paddingTop">3pt</property>
+                        <property name="paddingBottom">3pt</property>
+                        <property name="paddingLeft">4pt</property>
+                        <property name="paddingRight">4pt</property>
+                        <property name="textAlign">right</property>
+                        <property name="backgroundColor">#0b1033</property>
+                        <property name="color">#ffd93b</property>
+                        <property name="fontWeight">bold</property>
+                    <label><text-property name="text">Passed</text-property></label>
+                </cell>
+                </row>
+            </header>
+            <detail>
+                <row id="11">
+                <cell>
+                    <property name="borderBottomColor">#c9d1e0</property>
+                        <property name="borderBottomStyle">solid</property>
+                        <property name="borderBottomWidth">1px</property>
+                        <property name="paddingTop">3pt</property>
+                        <property name="paddingBottom">3pt</property>
+                        <property name="paddingLeft">4pt</property>
+                        <property name="paddingRight">4pt</property>
+                        <property name="textAlign">left</property>
+                    <data>
+                        <property name="resultSetColumn">tag</property>
+                    </data>
+                </cell>
+                <cell>
+                    <property name="borderBottomColor">#c9d1e0</property>
+                        <property name="borderBottomStyle">solid</property>
+                        <property name="borderBottomWidth">1px</property>
+                        <property name="paddingTop">3pt</property>
+                        <property name="paddingBottom">3pt</property>
+                        <property name="paddingLeft">4pt</property>
+                        <property name="paddingRight">4pt</property>
+                        <property name="textAlign">left</property>
+                    <data>
+                        <property name="resultSetColumn">commit</property>
+                    </data>
+                </cell>
+                <cell>
+                    <property name="borderBottomColor">#c9d1e0</property>
+                        <property name="borderBottomStyle">solid</property>
+                        <property name="borderBottomWidth">1px</property>
+                        <property name="paddingTop">3pt</property>
+                        <property name="paddingBottom">3pt</property>
+                        <property name="paddingLeft">4pt</property>
+                        <property name="paddingRight">4pt</property>
+                        <property name="textAlign">left</property>
+                    <data>
+                        <property name="resultSetColumn">date</property>
+                    </data>
+                </cell>
+                <cell>
+                    <property name="borderBottomColor">#c9d1e0</property>
+                        <property name="borderBottomStyle">solid</property>
+                        <property name="borderBottomWidth">1px</property>
+                        <property name="paddingTop">3pt</property>
+                        <property name="paddingBottom">3pt</property>
+                        <property name="paddingLeft">4pt</property>
+                        <property name="paddingRight">4pt</property>
+                        <property name="textAlign">left</property>
+                    <data>
+                        <property name="resultSetColumn">message</property>
+                    </data>
+                </cell>
+                <cell>
+                    <property name="borderBottomColor">#c9d1e0</property>
+                        <property name="borderBottomStyle">solid</property>
+                        <property name="borderBottomWidth">1px</property>
+                        <property name="paddingTop">3pt</property>
+                        <property name="paddingBottom">3pt</property>
+                        <property name="paddingLeft">4pt</property>
+                        <property name="paddingRight">4pt</property>
+                        <property name="textAlign">right</property>
+                    <data>
+                        <property name="resultSetColumn">checks</property>
+                    </data>
+                </cell>
+                <cell>
+                    <property name="borderBottomColor">#c9d1e0</property>
+                        <property name="borderBottomStyle">solid</property>
+                        <property name="borderBottomWidth">1px</property>
+                        <property name="paddingTop">3pt</property>
+                        <property name="paddingBottom">3pt</property>
+                        <property name="paddingLeft">4pt</property>
+                        <property name="paddingRight">4pt</property>
+                        <property name="textAlign">right</property>
+                    <data>
+                        <property name="resultSetColumn">passed</property>
+                    </data>
+                </cell>
+                </row>
+            </detail>
+        </table>
+        <label id="12">
+            <property name="fontSize">14pt</property>
+            <property name="fontWeight">bold</property>
+            <property name="color">#0b1033</property>
+            <property name="marginTop">14pt</property>
+            <property name="marginBottom">4pt</property>
+            <text-property name="text">Acceptance criteria</text-property>
+        </label>
+        <table name="CriteriaTable" id="13">
+            <property name="fontSize">9pt</property>
+            <property name="width">100%</property>
+            <property name="dataSet">Criteria</property>
+            <list-property name="boundDataColumns">
+            <structure>
+                <property name="name">number</property>
+                <expression name="expression" type="javascript">dataSetRow["number"]</expression>
+                <property name="dataType">string</property>
+            </structure>
+            <structure>
+                <property name="name">criterion</property>
+                <expression name="expression" type="javascript">dataSetRow["criterion"]</expression>
+                <property name="dataType">string</property>
+            </structure>
+            <structure>
+                <property name="name">status</property>
+                <expression name="expression" type="javascript">dataSetRow["status"]</expression>
+                <property name="dataType">string</property>
+            </structure>
+            <structure>
+                <property name="name">evidence</property>
+                <expression name="expression" type="javascript">dataSetRow["evidence"]</expression>
+                <property name="dataType">string</property>
+            </structure>
+            </list-property>
+            <column><property name="width">0.3in</property></column>
+            <column><property name="width">3.6in</property></column>
+            <column><property name="width">1in</property></column>
+            <column><property name="width">1.6in</property></column>
+            <header>
+                <row id="14">
+                <cell>
+                    
+                    <property name="borderBottomColor">#c9d1e0</property>
+                        <property name="borderBottomStyle">solid</property>
+                        <property name="borderBottomWidth">1px</property>
+                        <property name="paddingTop">3pt</property>
+                        <property name="paddingBottom">3pt</property>
+                        <property name="paddingLeft">4pt</property>
+                        <property name="paddingRight">4pt</property>
+                        <property name="textAlign">left</property>
+                        <property name="backgroundColor">#0b1033</property>
+                        <property name="color">#ffd93b</property>
+                        <property name="fontWeight">bold</property>
+                    <label><text-property name="text">#</text-property></label>
+                </cell>
+                <cell>
+                    
+                    <property name="borderBottomColor">#c9d1e0</property>
+                        <property name="borderBottomStyle">solid</property>
+                        <property name="borderBottomWidth">1px</property>
+                        <property name="paddingTop">3pt</property>
+                        <property name="paddingBottom">3pt</property>
+                        <property name="paddingLeft">4pt</property>
+                        <property name="paddingRight">4pt</property>
+                        <property name="textAlign">left</property>
+                        <property name="backgroundColor">#0b1033</property>
+                        <property name="color">#ffd93b</property>
+                        <property name="fontWeight">bold</property>
+                    <label><text-property name="text">Criterion (from requirements.md)</text-property></label>
+                </cell>
+                <cell>
+                    
+                    <property name="borderBottomColor">#c9d1e0</property>
+                        <property name="borderBottomStyle">solid</property>
+                        <property name="borderBottomWidth">1px</property>
+                        <property name="paddingTop">3pt</property>
+                        <property name="paddingBottom">3pt</property>
+                        <property name="paddingLeft">4pt</property>
+                        <property name="paddingRight">4pt</property>
+                        <property name="textAlign">left</property>
+                        <property name="backgroundColor">#0b1033</property>
+                        <property name="color">#ffd93b</property>
+                        <property name="fontWeight">bold</property>
+                    <label><text-property name="text">Status</text-property></label>
+                </cell>
+                <cell>
+                    
+                    <property name="borderBottomColor">#c9d1e0</property>
+                        <property name="borderBottomStyle">solid</property>
+                        <property name="borderBottomWidth">1px</property>
+                        <property name="paddingTop">3pt</property>
+                        <property name="paddingBottom">3pt</property>
+                        <property name="paddingLeft">4pt</property>
+                        <property name="paddingRight">4pt</property>
+                        <property name="textAlign">left</property>
+                        <property name="backgroundColor">#0b1033</property>
+                        <property name="color">#ffd93b</property>
+                        <property name="fontWeight">bold</property>
+                    <label><text-property name="text">Evidence</text-property></label>
+                </cell>
+                </row>
+            </header>
+            <detail>
+                <row id="15">
+                <cell>
+                    <property name="borderBottomColor">#c9d1e0</property>
+                        <property name="borderBottomStyle">solid</property>
+                        <property name="borderBottomWidth">1px</property>
+                        <property name="paddingTop">3pt</property>
+                        <property name="paddingBottom">3pt</property>
+                        <property name="paddingLeft">4pt</property>
+                        <property name="paddingRight">4pt</property>
+                        <property name="textAlign">left</property>
+                    <data>
+                        <property name="resultSetColumn">number</property>
+                    </data>
+                </cell>
+                <cell>
+                    <property name="borderBottomColor">#c9d1e0</property>
+                        <property name="borderBottomStyle">solid</property>
+                        <property name="borderBottomWidth">1px</property>
+                        <property name="paddingTop">3pt</property>
+                        <property name="paddingBottom">3pt</property>
+                        <property name="paddingLeft">4pt</property>
+                        <property name="paddingRight">4pt</property>
+                        <property name="textAlign">left</property>
+                    <data>
+                        <property name="resultSetColumn">criterion</property>
+                    </data>
+                </cell>
+                <cell>
+                    <property name="borderBottomColor">#c9d1e0</property>
+                        <property name="borderBottomStyle">solid</property>
+                        <property name="borderBottomWidth">1px</property>
+                        <property name="paddingTop">3pt</property>
+                        <property name="paddingBottom">3pt</property>
+                        <property name="paddingLeft">4pt</property>
+                        <property name="paddingRight">4pt</property>
+                        <property name="textAlign">left</property>
+                    <data>
+                        <property name="resultSetColumn">status</property>
+                        <list-property name="highlightRules">
+                            <structure>
+                                <property name="operator">eq</property>
+                                <property name="color">#1a7f37</property>
+                                <property name="fontWeight">bold</property>
+                                <expression name="testExpr" type="javascript">row["status"]</expression>
+                                <simple-property-list name="value1"><value type="javascript">"PASS"</value></simple-property-list>
+                            </structure>
+                            <structure>
+                                <property name="operator">eq</property>
+                                <property name="color">#1a7f37</property>
+                                <property name="fontWeight">bold</property>
+                                <expression name="testExpr" type="javascript">row["status"]</expression>
+                                <simple-property-list name="value1"><value type="javascript">"Pass"</value></simple-property-list>
+                            </structure>
+                            <structure>
+                                <property name="operator">eq</property>
+                                <property name="color">#b42318</property>
+                                <property name="fontWeight">bold</property>
+                                <expression name="testExpr" type="javascript">row["status"]</expression>
+                                <simple-property-list name="value1"><value type="javascript">"FAIL"</value></simple-property-list>
+                            </structure>
+                            <structure>
+                                <property name="operator">eq</property>
+                                <property name="color">#b54708</property>
+                                <property name="fontWeight">bold</property>
+                                <expression name="testExpr" type="javascript">row["status"]</expression>
+                                <simple-property-list name="value1"><value type="javascript">"Not tested yet"</value></simple-property-list>
+                            </structure>
+                        </list-property>
+                    </data>
+                </cell>
+                <cell>
+                    <property name="borderBottomColor">#c9d1e0</property>
+                        <property name="borderBottomStyle">solid</property>
+                        <property name="borderBottomWidth">1px</property>
+                        <property name="paddingTop">3pt</property>
+                        <property name="paddingBottom">3pt</property>
+                        <property name="paddingLeft">4pt</property>
+                        <property name="paddingRight">4pt</property>
+                        <property name="textAlign">left</property>
+                    <data>
+                        <property name="resultSetColumn">evidence</property>
+                    </data>
+                </cell>
+                </row>
+            </detail>
+        </table>
+        <label id="16">
+            <property name="pageBreakBefore">always</property>
+            <property name="fontSize">14pt</property>
+            <property name="fontWeight">bold</property>
+            <property name="color">#0b1033</property>
+            <property name="marginTop">14pt</property>
+            <property name="marginBottom">4pt</property>
+            <text-property name="text">Deployment status</text-property>
+        </label>
+        <text id="17">
+            <property name="fontSize">10pt</property>
+            <property name="contentType">html</property>
+            <text-property name="content"><![CDATA[<p>The game runs locally by opening <b>index.html</b>. A container deployment (nginx image, GitHub Actions, cloud host) is planned in <b>deploy-plan.md</b> and has not been started.</p>]]></text-property>
+        </text>
+        <label id="18">
+            <property name="fontSize">14pt</property>
+            <property name="fontWeight">bold</property>
+            <property name="color">#0b1033</property>
+            <property name="marginTop">14pt</property>
+            <property name="marginBottom">4pt</property>
+            <text-property name="text">Automated checks</text-property>
+        </label>
+        <text id="19">
+            <property name="fontSize">10pt</property>
+            <property name="contentType">html</property>
+            <text-property name="content"><![CDATA[<p>Every check from the headless browser tests, grouped by milestone. <b>bot</b> is a simple automatic player that confirms the game is hard but not impossible.</p>]]></text-property>
+        </text>
+        <table name="TestTable" id="20">
+            <property name="fontSize">8pt</property>
+            <property name="width">100%</property>
+            <property name="dataSet">Tests</property>
+            <list-property name="boundDataColumns">
+            <structure>
+                <property name="name">milestone</property>
+                <expression name="expression" type="javascript">dataSetRow["milestone"]</expression>
+                <property name="dataType">string</property>
+            </structure>
+            <structure>
+                <property name="name">check</property>
+                <expression name="expression" type="javascript">dataSetRow["check"]</expression>
+                <property name="dataType">string</property>
+            </structure>
+            <structure>
+                <property name="name">result</property>
+                <expression name="expression" type="javascript">dataSetRow["result"]</expression>
+                <property name="dataType">string</property>
+            </structure>
+            </list-property>
+            <column><property name="width">0.8in</property></column>
+            <column><property name="width">4.9in</property></column>
+            <column><property name="width">0.8in</property></column>
+            <header>
+                <row id="21">
+                <cell>
+                    
+                    <property name="borderBottomColor">#c9d1e0</property>
+                        <property name="borderBottomStyle">solid</property>
+                        <property name="borderBottomWidth">1px</property>
+                        <property name="paddingTop">3pt</property>
+                        <property name="paddingBottom">3pt</property>
+                        <property name="paddingLeft">4pt</property>
+                        <property name="paddingRight">4pt</property>
+                        <property name="textAlign">left</property>
+                        <property name="backgroundColor">#0b1033</property>
+                        <property name="color">#ffd93b</property>
+                        <property name="fontWeight">bold</property>
+                    <label><text-property name="text">Milestone</text-property></label>
+                </cell>
+                <cell>
+                    
+                    <property name="borderBottomColor">#c9d1e0</property>
+                        <property name="borderBottomStyle">solid</property>
+                        <property name="borderBottomWidth">1px</property>
+                        <property name="paddingTop">3pt</property>
+                        <property name="paddingBottom">3pt</property>
+                        <property name="paddingLeft">4pt</property>
+                        <property name="paddingRight">4pt</property>
+                        <property name="textAlign">left</property>
+                        <property name="backgroundColor">#0b1033</property>
+                        <property name="color">#ffd93b</property>
+                        <property name="fontWeight">bold</property>
+                    <label><text-property name="text">Check</text-property></label>
+                </cell>
+                <cell>
+                    
+                    <property name="borderBottomColor">#c9d1e0</property>
+                        <property name="borderBottomStyle">solid</property>
+                        <property name="borderBottomWidth">1px</property>
+                        <property name="paddingTop">3pt</property>
+                        <property name="paddingBottom">3pt</property>
+                        <property name="paddingLeft">4pt</property>
+                        <property name="paddingRight">4pt</property>
+                        <property name="textAlign">left</property>
+                        <property name="backgroundColor">#0b1033</property>
+                        <property name="color">#ffd93b</property>
+                        <property name="fontWeight">bold</property>
+                    <label><text-property name="text">Result</text-property></label>
+                </cell>
+                </row>
+            </header>
+            <detail>
+                <row id="22">
+                <cell>
+                    <property name="borderBottomColor">#c9d1e0</property>
+                        <property name="borderBottomStyle">solid</property>
+                        <property name="borderBottomWidth">1px</property>
+                        <property name="paddingTop">3pt</property>
+                        <property name="paddingBottom">3pt</property>
+                        <property name="paddingLeft">4pt</property>
+                        <property name="paddingRight">4pt</property>
+                        <property name="textAlign">left</property>
+                    <data>
+                        <property name="resultSetColumn">milestone</property>
+                    </data>
+                </cell>
+                <cell>
+                    <property name="borderBottomColor">#c9d1e0</property>
+                        <property name="borderBottomStyle">solid</property>
+                        <property name="borderBottomWidth">1px</property>
+                        <property name="paddingTop">3pt</property>
+                        <property name="paddingBottom">3pt</property>
+                        <property name="paddingLeft">4pt</property>
+                        <property name="paddingRight">4pt</property>
+                        <property name="textAlign">left</property>
+                    <data>
+                        <property name="resultSetColumn">check</property>
+                    </data>
+                </cell>
+                <cell>
+                    <property name="borderBottomColor">#c9d1e0</property>
+                        <property name="borderBottomStyle">solid</property>
+                        <property name="borderBottomWidth">1px</property>
+                        <property name="paddingTop">3pt</property>
+                        <property name="paddingBottom">3pt</property>
+                        <property name="paddingLeft">4pt</property>
+                        <property name="paddingRight">4pt</property>
+                        <property name="textAlign">left</property>
+                    <data>
+                        <property name="resultSetColumn">result</property>
+                        <list-property name="highlightRules">
+                            <structure>
+                                <property name="operator">eq</property>
+                                <property name="color">#1a7f37</property>
+                                <property name="fontWeight">bold</property>
+                                <expression name="testExpr" type="javascript">row["result"]</expression>
+                                <simple-property-list name="value1"><value type="javascript">"PASS"</value></simple-property-list>
+                            </structure>
+                            <structure>
+                                <property name="operator">eq</property>
+                                <property name="color">#1a7f37</property>
+                                <property name="fontWeight">bold</property>
+                                <expression name="testExpr" type="javascript">row["result"]</expression>
+                                <simple-property-list name="value1"><value type="javascript">"Pass"</value></simple-property-list>
+                            </structure>
+                            <structure>
+                                <property name="operator">eq</property>
+                                <property name="color">#b42318</property>
+                                <property name="fontWeight">bold</property>
+                                <expression name="testExpr" type="javascript">row["result"]</expression>
+                                <simple-property-list name="value1"><value type="javascript">"FAIL"</value></simple-property-list>
+                            </structure>
+                            <structure>
+                                <property name="operator">eq</property>
+                                <property name="color">#b54708</property>
+                                <property name="fontWeight">bold</property>
+                                <expression name="testExpr" type="javascript">row["result"]</expression>
+                                <simple-property-list name="value1"><value type="javascript">"Not tested yet"</value></simple-property-list>
+                            </structure>
+                        </list-property>
+                    </data>
+                </cell>
+                </row>
+            </detail>
+        </table>
+    </body>
+</report>
